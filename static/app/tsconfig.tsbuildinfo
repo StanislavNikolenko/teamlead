@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/forge-api.ts","./src/components/confirmdialog.tsx","./src/components/controlpanel.tsx","./src/components/fixassigneemodal.tsx","./src/components/fixprioritymodal.tsx","./src/components/issuestable.tsx","./src/components/teamtab.tsx","./src/store/useappstore.ts","./src/types/jira.ts"],"version":"5.9.3"}

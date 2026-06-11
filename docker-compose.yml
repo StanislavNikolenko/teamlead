@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  jira-project-assistant:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jira-project-assistant
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/static/app/node_modules
+    environment:
+      - FORGE_EMAIL=${FORGE_EMAIL:-}
+      - FORGE_API_TOKEN=${FORGE_API_TOKEN:-}
+    ports:
+      - '8000:8000'
+    stdin_open: true
+    tty: true
+    command: >
+      sh -c "
+        npm run build &&
+        echo '============================================' &&
+        echo ' Jira Project Assistant - Forge App' &&
+        echo '============================================' &&
+        echo '' &&
+        echo 'Next steps inside container:' &&
+        echo '  1. forge login' &&
+        echo '  2. forge register   (first time only)' &&
+        echo '  3. forge deploy' &&
+        echo '  4. forge install' &&
+        echo '  5. forge tunnel     (local development)' &&
+        echo '' &&
+        tail -f /dev/null
+      "
