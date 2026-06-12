@@ -29,7 +29,7 @@ interface AppState {
   loadProjects: () => Promise<void>;
   selectProject: (projectKey: string) => Promise<void>;
   loadIssues: () => Promise<void>;
-  loadMembers: () => Promise<void>;
+  loadMembers: (issueKey?: string) => Promise<void>;
   assignIssueOptimistic: (issueKey: string, accountId: string, displayName: string) => Promise<void>;
   updatePriorityOptimistic: (issueKey: string, priorityName: 'Medium' | 'High') => Promise<void>;
   autoAssignUnassigned: () => Promise<void>;
@@ -156,13 +156,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  loadMembers: async () => {
+  loadMembers: async (issueKey?: string) => {
     const projectKey = get().selectedProjectKey;
     if (!projectKey) return;
 
     set({ membersLoading: loadingState() });
     try {
-      const { members } = await forgeApi.getMembers(projectKey);
+      const { members } = await forgeApi.getMembers(projectKey, issueKey);
       set({ members, membersLoading: successState() });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load members';

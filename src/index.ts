@@ -52,16 +52,23 @@ resolver.define('getIssues', async ({ payload }: { payload: { projectKey: string
   }
 });
 
-resolver.define('getMembers', async ({ payload }: { payload: { projectKey: string } }) => {
-  try {
-    const rawIssues = await fetchProjectIssues(payload.projectKey);
-    const issues = rawIssues.map(toIssueViewModel);
-    const members = await fetchProjectMembers(payload.projectKey, issues);
-    return success<GetMembersResponse>({ members });
-  } catch (error) {
-    return failure(error);
-  }
-});
+resolver.define(
+  'getMembers',
+  async ({ payload }: { payload: { projectKey: string; issueKey?: string } }) => {
+    try {
+      const rawIssues = await fetchProjectIssues(payload.projectKey);
+      const issues = rawIssues.map(toIssueViewModel);
+      const members = await fetchProjectMembers(
+        payload.projectKey,
+        issues,
+        payload.issueKey,
+      );
+      return success<GetMembersResponse>({ members });
+    } catch (error) {
+      return failure(error);
+    }
+  },
+);
 
 resolver.define('assignIssue', async ({ payload }: { payload: AssignIssuePayload }) => {
   try {

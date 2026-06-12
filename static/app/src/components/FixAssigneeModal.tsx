@@ -14,6 +14,7 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material';
+import { useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import type { IssueViewModel } from '../types/jira';
 
@@ -24,9 +25,17 @@ interface FixAssigneeModalProps {
 }
 
 export function FixAssigneeModal({ issue, open, onClose }: FixAssigneeModalProps) {
-  const { members, membersLoading, assignLoading, assignIssueOptimistic } = useAppStore();
+  const { members, membersLoading, assignLoading, assignIssueOptimistic, loadMembers } =
+    useAppStore();
+
+  useEffect(() => {
+    if (open && issue) {
+      void loadMembers(issue.key);
+    }
+  }, [open, issue, loadMembers]);
 
   const activeMembers = members.filter((m) => m.active);
+  const selectableMembers = activeMembers.length > 0 ? activeMembers : members;
 
   const handleSelect = async (accountId: string, displayName: string) => {
     if (!issue) return;
@@ -52,12 +61,12 @@ export function FixAssigneeModal({ issue, open, onClose }: FixAssigneeModalProps
           <Alert severity="error">{membersLoading.error}</Alert>
         )}
 
-        {membersLoading.status !== 'loading' && activeMembers.length === 0 && (
-          <Alert severity="warning">No active project members found.</Alert>
+        {membersLoading.status !== 'loading' && selectableMembers.length === 0 && (
+          <Alert severity="warning">No assignable project members found.</Alert>
         )}
 
         <List>
-          {activeMembers.map((member) => (
+          {selectableMembers.map((member) => (
             <ListItemButton
               key={member.accountId}
               disabled={assignLoading.status === 'loading'}

@@ -149,20 +149,75 @@ export function calculateStats(issues: IssueViewModel[]): ProjectStats {
   };
 }
 
-export async function fetchProjectMembers(
+function buildMemberMap(users: JiraUser[]): Map<string, ProjectMember> {
+  const memberMap = new Map<string, ProjectMember>();
+
+  for (const user of users) {
+    if (!memberMap.has(user.accountId)) {
+      memberMap.set(user.accountId, {
+        accountId: user.accountId,
+        displayName: user.displayName,
+        active: user.active,
+        avatarUrl: user.avatarUrls?.['24x24'],
+        assignedTaskCount: 0,
+        activityScore: 0,
+      });
+    }
+  }
+
+  return memberMap;
+}
+
+async function fetchAssignableUsers(
   projectKey: string,
-  issues: IssueViewModel[],
-): Promise<ProjectMember[]> {
+  issueKey?: string,
+): Promise<JiraUser[]> {
+  if (issueKey) {
+    const issueResponse = await getJiraClient().requestJira(
+      route`/rest/api/3/user/assignable/search?issueKey=${issueKey}&maxResults=100`,
+    );
+
+    if (issueResponse.ok) {
+      const users = (await issueResponse.json()) as JiraUser[];
+      if (users.length > 0) {
+        return users;
+      }
+    }
+  }
+
+  const assignableResponse = await getJiraClient().requestJira(
+    route`/rest/api/3/user/assignable/search?project=${projectKey}&maxResults=100`,
+  );
+
+  if (assignableResponse.ok) {
+    const users = (await assignableResponse.json()) as JiraUser[];
+    if (users.length > 0) {
+      return users;
+    }
+  }
+
+  const multiProjectResponse = await getJiraClient().requestJira(
+    route`/rest/api/3/user/assignable/multiProjectSearch?projectKeys=${projectKey}&query=a&maxResults=100`,
+  );
+
+  if (multiProjectResponse.ok) {
+    return (await multiProjectResponse.json()) as JiraUser[];
+  }
+
+  return [];
+}
+
+async function fetchMembersFromProjectRoles(projectKey: string): Promise<JiraUser[]> {
   const response = await getJiraClient().requestJira(
     route`/rest/api/3/project/${projectKey}/role`,
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch project roles: ${response.status}`);
+    return [];
   }
 
   const roles = (await response.json()) as Record<string, string>;
-  const memberMap = new Map<string, ProjectMember>();
+  const users: JiraUser[] = [];
 
   for (const roleUrl of Object.values(roles)) {
     const roleId = roleUrl.split('/').pop();
@@ -184,20 +239,30 @@ export async function fetchProjectMembers(
 
     for (const actor of roleData.actors) {
       if (actor.type === 'atlassian-user-role-actor' && actor.actorUser) {
-        const user = actor.actorUser;
-        if (!memberMap.has(user.accountId)) {
-          memberMap.set(user.accountId, {
-            accountId: user.accountId,
-            displayName: user.displayName,
-            active: user.active,
-            avatarUrl: user.avatarUrls?.['24x24'],
-            assignedTaskCount: 0,
-            activityScore: 0,
-          });
-        }
+        users.push(actor.actorUser);
       }
     }
   }
+
+  return users;
+}
+
+export async function fetchProjectMembers(
+  projectKey: string,
+  issues: IssueViewModel[],
+  issueKey?: string,
+): Promise<ProjectMember[]> {
+  let users = await fetchAssignableUsers(projectKey, issueKey);
+
+  if (users.length === 0) {
+    users = await fetchMembersFromProjectRoles(projectKey);
+  }
+
+  if (users.length === 0) {
+    throw new Error('No assignable users found for this project');
+  }
+
+  const memberMap = buildMemberMap(users);
 
   for (const issue of issues) {
     if (issue.assigneeId && memberMap.has(issue.assigneeId)) {

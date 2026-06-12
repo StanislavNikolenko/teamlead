@@ -26,8 +26,11 @@ export const forgeApi = {
   getIssues: (projectKey: string) =>
     callResolver<GetIssuesResponse>('getIssues', { projectKey }),
 
-  getMembers: (projectKey: string) =>
-    callResolver<GetMembersResponse>('getMembers', { projectKey }),
+  getMembers: (projectKey: string, issueKey?: string) =>
+    callResolver<GetMembersResponse>('getMembers', {
+      projectKey,
+      ...(issueKey ? { issueKey } : {}),
+    }),
 
   assignIssue: (issueKey: string, accountId: string) =>
     callResolver<{ issueKey: string }>('assignIssue', { issueKey, accountId }),
