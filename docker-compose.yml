@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   jira-project-assistant:
     build:
@@ -19,17 +17,17 @@ services:
     tty: true
     command: >
       sh -c "
+        npm run install:all &&
         npm run build &&
         echo '============================================' &&
         echo ' Jira Project Assistant - Forge App' &&
         echo '============================================' &&
         echo '' &&
         echo 'Next steps inside container:' &&
-        echo '  1. forge login' &&
-        echo '  2. forge register   (first time only)' &&
-        echo '  3. forge deploy' &&
-        echo '  4. forge install' &&
-        echo '  5. forge tunnel     (local development)' &&
+        echo '  Set FORGE_EMAIL and FORGE_API_TOKEN on the host, then:' &&
+        echo '  1. forge deploy' &&
+        echo '  2. forge install' &&
+        echo '  3. forge tunnel     (local development)' &&
         echo '' &&
         tail -f /dev/null
       "

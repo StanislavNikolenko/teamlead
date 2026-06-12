@@ -9,7 +9,7 @@ Forge-приложение для Jira: показывает проблемны�
 - **Zustand** — state management
 - **Atlassian Forge** — платформа развёртывания
 - **Jira REST API v3** — работа с задачами
-- **Docker** — сборка и окружение разработки
+- **Docker** — опциональная среда разработки (Linux, macOS, Windows)
 
 ## Функционал
 
@@ -58,7 +58,29 @@ jira-project-assistant/
 
 ## Быстрый старт
 
+> **Важно:** приложение работает в **Jira Cloud** после `forge deploy` + `forge install`. Docker и Node нужны только **разработчику** для сборки и деплоя, не конечным пользователям.
+
+### Деплой: что делает каждая команда
+
+| Команда | Когда использовать |
+|---------|-------------------|
+| `npm run build` | Собрать frontend и backend перед деплоем |
+| `forge deploy` | Загрузить код в облако Atlassian |
+| `forge install` | **Первый раз** — установить приложение на Jira-сайт |
+| `forge install --upgrade` | **После каждого deploy** — обновить уже установленное приложение |
+| `forge tunnel` | Опционально: локальная разработка без частых deploy (см. ниже) |
+
+Типичный цикл после изменений в коде:
+
+```bash
+npm run build
+forge deploy
+forge install --upgrade
+```
+
 ### 1. Локально (без Docker)
+
+Подходит для macOS и Windows. На Linux без keychain может понадобиться вход через переменные окружения (как в Docker-секции).
 
 ```bash
 # Установка зависимостей
@@ -74,36 +96,68 @@ npm install -g @forge/cli
 forge login
 forge register    # первый раз — создаст app id в manifest.yml
 forge deploy
-forge install     # установка в Jira Cloud site
+forge install     # первый раз — установка на Jira Cloud site
+# forge install --upgrade   # при следующих деплоях
 
-# Локальная разработка с hot reload
+# Опционально: локальная разработка без deploy после каждой правки
 forge tunnel
 ```
 
-### 2. Через Docker
+Токен для `forge login` — **Forge CLI scoped API token**: https://go.atlassian.com/forge-cli-api-token
+
+### 2. Через Docker (Linux, macOS, Windows)
+
+В контейнере нет keychain (macOS Keychain / Linux libsecret), поэтому **`forge login` внутри Docker не работает**. Используй переменные окружения — они уже прописаны в `docker-compose.yml`.
+
+**Вариант A — файл `.env`** (удобно на Windows и Linux):
+
+```env
+FORGE_EMAIL=your@email.com
+FORGE_API_TOKEN=your-forge-scoped-api-token
+```
+
+**Вариант B — export в терминале** (bash/zsh на macOS/Linux):
 
 ```bash
-docker compose up --build
-
-# Войти в контейнер
-docker exec -it jira-project-assistant sh
-
-# Внутри контейнера
-forge login
-forge register
-forge deploy
-forge install
-forge tunnel
+export FORGE_EMAIL=your@email.com
+export FORGE_API_TOKEN=your-forge-scoped-api-token
 ```
 
-### 3. После `forge register`
+**Windows PowerShell:**
 
-Обновите `app.id` в `manifest.yml` — CLI подставит реальный ID автоматически.
+```powershell
+$env:FORGE_EMAIL="your@email.com"
+$env:FORGE_API_TOKEN="your-forge-scoped-api-token"
+```
+
+Запуск:
+
+```bash
+# Запустить контейнер (оставь терминал открытым или добавь -d для фона)
+docker compose up --build
+
+# В другом терминале — войти в контейнер
+docker exec -it jira-project-assistant sh
+
+# Внутри контейнера — forge login НЕ нужен:
+npm run build              # если менял код после старта контейнера
+forge deploy
+forge install              # первый раз
+# forge install --upgrade  # при следующих деплоях
+```
+
+### 3. Первый запуск и `app.id`
+
+- `forge register` нужен **один раз**, если создаёте своё Forge-приложение с нуля — CLI запишет `app.id` в `manifest.yml`.
+- Если клонируете репозиторий с уже существующим `app.id`, нужны права на это приложение в Atlassian, либо свой `forge register`.
 
 ## Использование в Jira
 
 1. Откройте любой проект в Jira Cloud
-2. В боковом меню проекта найдите **Project Assistant**
+2. На **горизонтальной панели вкладок проекта** (рядом с Board и т.п.) откройте **Project Assistant**
+
+   ![Вкладка Project Assistant в Jira](./docs/screenshots/jira-project-assistant-tab.png)
+
 3. Выберите проект в dropdown (по умолчанию — текущий)
 4. Просматривайте задачи, исправляйте проблемы кнопкой **Fix**
 5. Используйте **Auto-assign unassigned** для массового назначения
@@ -141,7 +195,7 @@ cd static/app
 npm run dev    # Vite dev server (без Forge bridge — только UI)
 ```
 
-Для полноценной разработки используйте `forge tunnel` — он проксирует Custom UI в Jira iframe.
+Для полноценной разработки используйте `forge tunnel` на **хосте** — он проксирует Custom UI в Jira iframe. Tunnel не заменяет deploy: для «боевой» версии всё равно нужны `forge deploy` и `forge install --upgrade`.
 
 ## Скрипты
 
