@@ -126,7 +126,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         selectedProjectKey,
         projectsLoading: successState(),
       });
-      if (selectedProjectKey && !get().selectedProjectKey) {
+      if (selectedProjectKey) {
         await get().selectProject(selectedProjectKey);
       }
     } catch (error) {

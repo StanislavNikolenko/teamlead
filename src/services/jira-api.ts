@@ -45,26 +45,34 @@ export async function fetchProjects(): Promise<JiraProject[]> {
 export async function fetchProjectIssues(projectKey: string): Promise<JiraIssue[]> {
   const jql = `project = "${projectKey}" ORDER BY updated DESC`;
   const allIssues: JiraIssue[] = [];
-  let startAt = 0;
   const maxResults = 100;
+  let nextPageToken: string | undefined;
 
   while (true) {
-    const response = await getJiraClient().requestJira(
-      route`/rest/api/3/search?jql=${jql}&startAt=${String(startAt)}&maxResults=${String(maxResults)}&fields=${ISSUE_FIELDS}`,
-    );
+    const response = await getJiraClient().requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jql,
+        maxResults,
+        fields: ISSUE_FIELDS.split(','),
+        ...(nextPageToken ? { nextPageToken } : {}),
+      }),
+    });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch issues: ${response.status}`);
+      const text = await response.text();
+      throw new Error(`Failed to fetch issues: ${response.status} ${text}`);
     }
 
     const data = (await response.json()) as JiraSearchResponse;
-    allIssues.push(...data.issues);
+    allIssues.push(...(data.issues ?? []));
 
-    if (startAt + data.issues.length >= data.total) {
+    if (data.isLast || !data.nextPageToken) {
       break;
     }
 
-    startAt += maxResults;
+    nextPageToken = data.nextPageToken;
   }
 
   return allIssues;

@@ -44,9 +44,8 @@ export interface JiraIssue {
 
 export interface JiraSearchResponse {
   issues: JiraIssue[];
-  total: number;
-  startAt: number;
-  maxResults: number;
+  isLast?: boolean;
+  nextPageToken?: string;
 }
 
 export interface JiraProjectRoleActors {
